@@ -1,112 +1,65 @@
 # YYC³ 项目状态速览（一图看懂）
 
-> ⚡ **2026-10-29 方案A已执行**（下文为执行前快照，仅时间线/漏洞清单仍有效）：
-> - `YYC-Cube/YYC3-PAI-AI` ＝ **React 前端独立仓**（新建）：`main` = 原 archive 主线（`a9aeedcc`）+ 4 个修复提交（`13038afe`）；本地 9 提交血脉保留在 `archive/local-main-2026-06-12` 分支；
-> - Python 平台 ＝ **`YYC-Cube/YYC3-Pai-Platform`**（原仓库原地改名，一切自动化/漏洞告警/PR 原地保留）；
-> - 本地工作树已切到新 `main`，WIP 完整；
-> - ✅ **域名已分割并双站上线（2026-10-29）**：`pai.yyc3.vip` ＝ 本仓 React 应用（HTTP 200 ✅）；`pai-ai.yyc3.vip` ＝ Platform 仓（HTTP 200 ✅）。`ai-pai.yyc3.vip` 被个人账号 Pages 占用（见 FAQ Q4）；
-> - ✅ **Platform 漏洞治理已闭环（2026-10-30）**：PR #21 + 后续提交合并进 `YYC3-Pai-Platform` main——pillow 13.0.0 / filelock 4.2.4 / langgraph 1.2.18 / dashboard vite 6.4.5 + vitest 4.1.12 + fast-uri 3.1.9 + serialize-javascript 7.1.3 + dompurify 3.4.17；**Dependabot 告警 30→1**（deepmerge low，上游无修复版）；**Security Scan 工作流恢复绿**（根因有三：npm 10 的 file: 依赖 registry 拼接回归→node 24 解决、npm 12 的 replace-registry-host 破坏 file: 路径→删除该键、pip-audit 无法哈希私有 git 依赖→导出时排除一方包）；CI 的 dashboard job node 20→24。
+> 更新于 2026-12-10　|　用途：记不起来项目状态时，打开这页 30 秒找回全貌
+> 前版（2026-10-29 三线拓扑）已随分仓合流过时，本版为单线终态；历史版可在 git 历史中找回
+> 详细论证：《[YYC3-真实测试报告-20261112](./YYC3-真实测试报告-20261112.md)》（含 23 轮补记）· 《[YYC3-AI-PAI-深度审核总结与建议-20261029](./YYC3-AI-PAI-深度审核总结与建议-20261029.md)》（历史）
 
 ---
 
-> 更新于 2026-10-29　|　用途：记不起来项目状态时，打开这页 30 秒找回全貌
-> 详细论证见《[YYC3-AI-PAI-深度审核总结与建议-20261029](./YYC3-AI-PAI-深度审核总结与建议-20261029.md)》
-> 🖼 图形版（深色视觉：产品实拍截图墙 + Python 平台健康速查 + 功能对照）：《[YYC3-项目关系地图.html](./YYC3-项目关系地图.html)》——浏览器直接打开
+## 30 秒版（三句话）
+
+1. **单仓单主线**：`YYC-Cube/YYC3-PAI-AI` ＝ React 应用仓（pai.yyc3.vip），**main 即生产**；Python 平台 ＝ `YYC3-Pai-Platform` 独立仓（pai-ai.yyc3.vip），互不共享 CI。
+2. **终态基准（2026-12-10）**：main@`0665242e` ＝ **v1.0.0 已发版**——4370 测试 / coverage 81.79/70.64/80.16/83.20（阈值 80/70/80/80）/ audit 0C·0H / 双站 200 / MIT。
+3. **日常风险集中在依赖 bot**：大版本 bump 一律先审导出面再合（先例：react-resizable-panels 4.x 炸穿 CI 后回 pin）；overrides 双声明（package.json + pnpm-workspace.yaml 两处同改）。
 
 ---
 
-## 30 秒回忆版（三句话）
+## 当前终态卡（2026-12-10）
 
-1. **这是同一个项目**（`@yyc3/ai-pai`，YYC³ AI-PAI 智能编程助手），只是活在三个地方；
-2. **React 主线没死**——它在远程 `archive/2026-06-four-feature-snapshot` 分支上活跃维护（今天还在合 music 曲库 PR），本地是它 6-12 的旧快照；
-3. **远程 main 已换道**成 Python 平台（YYC3-Pai），它占着 `pai.yyc3.vip` 只发一张品牌落地页，本项目的 Pages 部署从未上线过。
-
----
-
-## 一张图：三条线的关系
-
-```mermaid
-flowchart TD
-    subgraph 共同起点
-    A["85749bcf<br/>共同祖先 2026-06-12"]
-    end
-
-    A -->|"本地走出 9 个提交后停更"| B["🟡 本地工作树<br/>main @ 80d2fa5<br/>停更于 06-12<br/>◀ 你在这里"]
-
-    A -->|"远程走出 8 个提交<br/>持续维护"| C["🟢 React 主线（活跃）<br/>archive/2026-06-four-feature-snapshot<br/>@ a9aeedcc · 10-29 还在合并 PR<br/>新增：AI-Family素材 / NAS曲库 / 公网曲库端点<br/>+ pnpm overrides 修复"]
-
-    O["octop 项目（外部）"] ==>|"10-10 硬分叉 + 品牌重塑"| D
-
-    subgraph D["🔴 远程 main（换道产品）"]
-    D1["Python 平台 YYC3-Pai<br/>langgraph / MCP / A2A<br/>@ e79e5e4f"]
-    D2["dashboard/ = antd 全新前端<br/>（另起炉灶，非本项目代码）"]
-    D1 --- D2
-    end
-
-    D1 -.->|"10-10 合并本项目全部历史作血脉<br/>（领先 689 提交，工作树已替换）"| A
-
-    C -.->|"PR #19 开放中<br/>（archive 合回 main）"| D1
-
-    D1 -->|"pages.yml 只发 public/"| E["🌐 pai.yyc3.vip<br/>2KB 品牌落地页（不是应用）"]
-
-    B -.->|"旧仓库 YYC3-PAI 已删，remote 已修复<br/>（10-29）"| C
-
-    style B fill:#3a3320,stroke:#c9a227
-    style C fill:#1d3a24,stroke:#3fae5a
-    style D fill:#3a1d1d,stroke:#c0504d
-    style E fill:#22252b,stroke:#666
-```
-
-> 图例：🟢 活跃主线　🟡 停更快照　🔴 换道产品　虚线 = 血脉/待办关系
+| 维度 | 值 |
+|---|---|
+| main | `0665242e` ＝ tag `v1.0.0`（2026-12-10 发版） |
+| CI | push 全形态 **6/6**（Lint/Unit/Build/Audit/E2E/Deploy）＋ Release job 于 v1.0.0 首跑 ✅ |
+| 测试 | **4370 用例 / 211 文件**（含 3 CI 环境跳过） |
+| 覆盖率 | **81.79 / 70.64 / 80.16 / 83.20**（阈值 80/70/80/80） |
+| 安全 | audit **0 critical / 0 high**（2 moderate 未阻断）；open alerts 2（moderate） |
+| 线上 | pai.yyc3.vip 200 · pai-ai.yyc3.vip 200 |
+| 治理 | MIT · 20 topics · 描述已修正（原 Next.js 表述失实） |
 
 ---
 
-## 状态卡：五秒定位每条线
+## 本日双修（2026-12-10，PR #34/#35）
 
-| | 🟡 本地工作树 | 🟢 React 主线（archive 分支） | 🔴 远程 main（Python 平台） |
-|---|---|---|---|
-| **在哪** | 本目录 main @ `80d2fa5` | 远程 `archive/2026-06-four-feature-snapshot` @ `a9aeedcc` | 远程 main @ `e79e5e4f` |
-| **是什么** | 6-12 的旧快照 | 本项目的家，10-28/29 还在合 PR（曲库远程化、AI-Family 素材） | 换道的 Python 平台，只是合并了本项目历史 |
-| **活跃吗** | ❌ 停更 4 个多月 | ✅ 活跃 | ✅ 活跃（但不是本项目） |
-| **多/少什么** | 比 archive 少 8 提交；多 9 个本地提交（mp3 清理半途） | 最完整：含 pnpm overrides 修复 + 彻底的 mp3 清理 | 有 langgraph 后端 + antd dashboard；没有本项目 ImageGen/music |
-| **下一步** | 合流到 archive 主线 | 一切开发与 Pages 部署的基座 | 只关注：漏洞修复 + 别让它占着 pai.yyc3.vip |
+1. **react-resizable-panels** 被 Dependabot 升 4.21.0（API 全重写）炸穿 CI tsc → **回 pin 2.1.7**（勿适配 v4）。
+2. **12 月 advisory 波**：cross-spawn `7.1.2` / tar `8.1.6` / ws `8.23.1` overrides ＋ dompurify `^3.5.1` 双声明升级，audit 1C/26H → **0/0**。
 
 ---
 
 ## 随时自查（复制即用）
 
 ```bash
-git fetch origin
-
-# 三条线各自最新位置
-git log --oneline -1 HEAD                                        # 本地
-git log --oneline -1 origin/archive/2026-06-four-feature-snapshot # React 主线
-git log --oneline -1 origin/main                                  # Python 平台
-
-# 本地与 React 主线差多少（ahead=本地独有 / behind=主线领先）
-gh api "repos/YYC-Cube/YYC3-PAI-AI/compare/80d2fa5...archive%2F2026-06-four-feature-snapshot" \
-  --jq '{ahead_by, behind_by, status}'
-
-# 线上站点现在发的是什么
-curl -s https://pai.yyc3.vip/ | head -20
-
-# 远程仓库还有多少未修漏洞
+git fetch origin && git log --oneline -1 origin/main      # 远程主线位置
+gh run list --repo YYC-Cube/YYC3-PAI-AI --workflow=ci.yml --limit 3   # 判绿必须 --workflow 过滤（Dependabot 定时任务会混入）
+gh pr list --state open                                    # 依赖 bot 队列
+curl -s -o /dev/null -w '%{http_code}' https://pai.yyc3.vip/
 gh api "repos/YYC-Cube/YYC3-PAI-AI/dependabot/alerts?state=open" --jq 'length'
 ```
 
 ---
 
-## FAQ（最容易懵的三个问题）
+## FAQ（新会话最容易懵的五个问题）
 
-**Q1：为什么找不到 `YYC3-PAI` 仓库了？**
-旧仓库 2026-10-15 已被删除（非改名、无重定向）。一切内容都在 `YYC-Cube/YYC3-PAI-AI` 里。本地 remote 已于 10-29 修复指向新址。
+**Q1：找不到旧仓 `YYC3-PAI`？**
+2026-10-15 已删除（无重定向）。一切内容都在 `YYC-Cube/YYC3-PAI-AI`。
 
-**Q2：为什么切到远程 main 后完全不是这个项目？**
-main 已换道为 Python 平台（工作树整体替换），本项目代码只在 `archive/2026-06-four-feature-snapshot` 分支上（以及 main 的历史里）。**别在 main 上找本项目，也千万别把本地 React 代码往 main 上推。**
+**Q2：Python 平台在哪？**
+独立仓 `YYC-Cube/YYC3-Pai-Platform`（pai-ai.yyc3.vip），与本品无共享 CI。历史拓扑（三线合流论证）见深度审核报告 20261029。
 
-**Q3：pai.yyc3.vip 为什么是个落地页？**
-~~Pages 归 Python 平台仓库管~~ ✅ 已解决（2026-10-29）：域名已移交本仓，Pages 部署 React 应用本体（HTTP 200 ✅）。
+**Q3：`ai-pai.yyc3.vip` 为什么不是本品的域名？**
+被个人账号 Pages 占用的历史遗留；解绑步骤在旧版速览（git 历史可找回）。
 
-**Q4：Platform 仓的域名为什么是 `pai-ai.yyc3.vip`（而不是 `ai-pai`）？**
-因为 **`ai-pai.yyc3.vip` 早已被个人账号 `yanyucloudcube.github.io` 的 Pages 站点占用**（实测 CNAME 指向个人账号且 HTTP 200）——这才是当初 GitHub 报"自定义域名已被占用"的真正原因，与组织验证无关。解法：Platform 仓改绑 `pai-ai.yyc3.vip`（DNS CNAME → `yyc-cube.github.io` ✅），2026-10-29 Pages 部署成功，**已 HTTP 200 上线**。
-> 若将来一定要用 `ai-pai`：先去个人账号 yanyucloudcube → Settings → Pages 解绑该域名，再做组织级 Domains 验证后即可迁回。
+**Q4：Dependabot 大版本 bump 怎么处理？**
+先查导出面（`npm pack` 解开看 `export` 列表）；shadcn 包装层按旧 API 命名空间访问是惯用形态。安全收口类走 overrides；破坏性重写类**回 pin 是正解**（先例：resizable-panels），适配留给专项。
+
+**Q5：commit/push 被本地钩子拦？**
+Mimosa：commit 信息勿含源码文件名（依赖名安全）；低危提示不阻断但须向用户转达。workflow 改动若 OAuth scope 受限走 SSH push。
